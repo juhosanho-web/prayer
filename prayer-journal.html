@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Prayer Journal">
+<meta name="theme-color" content="#e6f1fb">
+<title>Prayer Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0ea;
+    --bg2: #ede8e0;
+    --bg3: #e4ddd4;
+    --topbar: #e6f1fb;
+    --topbar-border: #c8dcf0;
+    --blue: #185fa5;
+    --blue2: #378add;
+    --blue3: #0c447c;
+    --blue-light: #e6f1fb;
+    --blue-light2: #b5d4f4;
+    --teal: #1d9e75;
+    --teal-light: #e1f5ee;
+    --teal-mid: #9fe1cb;
+    --red: #e24b4a;
+    --red-light: #fcebeb;
+    --amber: #ba7517;
+    --amber-light: #faeeda;
+    --purple: #534ab7;
+    --purple-light: #eeedfe;
+    --text1: #1a2a4a;
+    --text2: #3a4a6a;
+    --text3: #5a6a8a;
+    --text4: #8a9ab8;
+    --text5: #b0c0d8;
+    --border: #d4ccc2;
+    --border2: #c8bfb5;
+    --card: #ffffff;
+    --nav: #e6f1fb;
+    --nav-border: #c8dcf0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text1); }
+  #app { height: 100vh; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .screen.active { opacity: 1; pointer-events: all; }
+
+  /* LOCK */
+  #screen-lock { background: var(--bg); }
+  .lock-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 30px 20px; }
+  .cross-wrap { position: relative; width: 70px; height: 90px; margin-bottom: 20px; }
+  .app-name { font-family: 'Lora', serif; font-size: 28px; font-weight: 600; color: var(--text1); letter-spacing: 2px; margin-bottom: 4px; }
+  .app-sub { font-size: 11px; color: var(--text4); letter-spacing: 3px; margin-bottom: 28px; text-transform: uppercase; }
+  .verse-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 18px; width: 100%; }
+  .verse-text { font-family: 'Lora', serif; color: var(--text2); font-size: 13px; line-height: 1.7; text-align: center; font-style: italic; }
+  .verse-ref { color: var(--text4); font-size: 10px; text-align: right; margin-top: 6px; }
+  .lock-bottom { background: var(--bg2); border-top: 0.5px solid var(--border); padding: 24px 28px 36px; }
+  .pin-label { color: var(--text4); font-size: 12px; letter-spacing: 1px; text-align: center; margin-bottom: 16px; }
+  .pin-dots { display: flex; justify-content: center; gap: 16px; margin-bottom: 20px; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; transition: all 0.15s; }
+  .pin-dot.filled { background: var(--blue); border-color: var(--blue); transform: scale(1.1); }
+  .pin-dot.error { background: var(--red); border-color: var(--red); animation: shake 0.3s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .num-btn { background: var(--card); border: 0.5px solid var(--border); border-radius: 14px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: background 0.1s, transform 0.1s; user-select: none; }
+  .num-btn:active { background: var(--blue-light); transform: scale(0.95); }
+  .num-btn.empty { background: transparent; border-color: transparent; pointer-events: none; }
+  .num-btn.del { background: var(--bg3); }
+  .num-main { color: var(--text1); font-size: 20px; font-weight: 400; line-height: 1; }
+  .num-sub { color: var(--text4); font-size: 8px; letter-spacing: 1px; margin-top: 2px; }
+  .lock-error-msg { text-align: center; color: var(--red); font-size: 12px; margin-top: 10px; min-height: 18px; }
+
+  /* TOPBAR */
+  .topbar { background: var(--topbar); padding: 12px 18px 14px; border-bottom: 0.5px solid var(--topbar-border); flex-shrink: 0; }
+  .topbar-row { display: flex; justify-content: space-between; align-items: center; }
+  .topbar-title { font-family: 'Lora', serif; font-size: 20px; font-weight: 600; color: var(--blue3); }
+  .topbar-sub { font-size: 10px; color: var(--blue2); margin-top: 2px; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--card); border: 0.5px solid var(--blue-light2); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; }
+  .icon-btn:active { background: var(--blue-light); }
+  .icon-btn svg { width: 18px; height: 18px; stroke: var(--blue2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* BODY */
+  .scroll-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .scroll-body::-webkit-scrollbar { display: none; }
+
+  /* STAT */
+  .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .stat-card { background: var(--card); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 8px; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 500; color: var(--blue3); }
+  .stat-num.teal { color: var(--teal); }
+  .stat-label { font-size: 10px; color: var(--text4); margin-top: 3px; }
+
+  /* CATEGORY */
+  .cat-row { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+  .cat-row::-webkit-scrollbar { display: none; }
+  .cat-chip { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; padding: 6px 14px; font-size: 12px; color: var(--text3); white-space: nowrap; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+  .cat-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  /* PRAYER CARD */
+  .prayer-card { background: var(--card); border: 0.5px solid var(--border); border-radius: 14px; padding: 13px 14px; display: flex; gap: 10px; cursor: pointer; transition: background 0.15s; }
+  .prayer-card:active { background: var(--blue-light); }
+  .prayer-card.answered { border-color: var(--teal-mid); background: var(--teal-light); }
+  .p-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .p-body { flex: 1; min-width: 0; }
+  .p-title { font-size: 14px; font-weight: 500; color: var(--text1); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-meta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .p-date { color: var(--text4); font-size: 10px; }
+  .p-tag { font-size: 9px; padding: 2px 8px; border-radius: 8px; }
+  .p-snippet { color: var(--text3); font-size: 11px; margin-top: 5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .p-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+  .p-days { color: var(--text4); font-size: 9px; }
+  .p-check { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  .p-check.done { background: var(--teal); border-color: var(--teal); }
+  .p-check svg { width: 12px; height: 12px; stroke: white; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* TODAY VERSE */
+  .today-verse { background: var(--blue-light); border-left: 2.5px solid var(--blue); border-radius: 0 10px 10px 0; padding: 10px 14px; }
+  .tv-text { font-family: 'Lora', serif; color: var(--blue3); font-size: 11px; line-height: 1.7; font-style: italic; }
+  .tv-ref { color: var(--blue2); font-size: 9px; margin-top: 4px; }
+
+  /* EMPTY */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; gap: 12px; }
+  .empty-text { color: var(--text3); font-size: 14px; text-align: center; line-height: 1.6; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { background: var(--nav); border-top: 0.5px solid var(--nav-border); padding: 10px 0 20px; display: flex; justify-content: space-around; flex-shrink: 0; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 12px; }
+  .nav-item svg { width: 22px; height: 22px; stroke: var(--text5); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.15s; }
+  .nav-item.active svg { stroke: var(--blue); }
+  .nav-label { font-size: 9px; color: var(--text5); transition: color 0.15s; }
+  .nav-item.active .nav-label { color: var(--blue); }
+  .fab-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: -20px; cursor: pointer; }
+  .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--blue); border: 0.5px solid var(--blue2); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(24,95,165,0.25); transition: transform 0.15s; }
+  .fab:active { transform: scale(0.93); }
+  .fab svg { width: 22px; height: 22px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+  /* FORM */
+  .form-topbar { background: var(--topbar); padding: 12px 18px; border-bottom: 0.5px solid var(--topbar-border); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .back-btn { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--blue); font-size: 13px; }
+  .back-btn svg { width: 18px; height: 18px; stroke: var(--blue); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .form-title { font-size: 16px; font-weight: 500; color: var(--text1); }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 11px; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; }
+  .field-input { background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; padding: 11px 13px; color: var(--text1); font-size: 14px; font-family: 'Inter', sans-serif; width: 100%; outline: none; resize: none; transition: border-color 0.15s; }
+  .field-input:focus { border-color: var(--blue); }
+  .field-input::placeholder { color: var(--text4); }
+  .field-input.tall { min-height: 90px; }
+  textarea.field-input { line-height: 1.6; }
+  .tag-row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .tag-sel { font-size: 11px; padding: 5px 12px; border-radius: 14px; border: 0.5px solid var(--border); color: var(--text3); background: var(--card); cursor: pointer; transition: all 0.15s; }
+  .tag-sel.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .urg-row { display: flex; gap: 8px; }
+  .urg-btn { flex: 1; padding: 9px 0; border-radius: 10px; border: 0.5px solid var(--border); font-size: 12px; text-align: center; color: var(--text3); background: var(--card); cursor: pointer; transition: all 0.15s; }
+  .urg-btn.u-urgent.active { background: var(--red-light); border-color: var(--red); color: var(--red); }
+  .urg-btn.u-normal.active { background: var(--blue-light); border-color: var(--blue); color: var(--blue3); }
+  .urg-btn.u-long.active { background: var(--amber-light); border-color: var(--amber); color: var(--amber); }
+  .save-btn { background: var(--blue); border-radius: 14px; padding: 14px; text-align: center; color: white; font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.15s; font-family: 'Inter', sans-serif; border: none; width: 100%; }
+  .save-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+  /* DETAIL */
+  .detail-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .detail-title { font-family: 'Lora', serif; font-size: 20px; font-weight: 600; color: var(--text1); line-height: 1.4; }
+  .detail-content { background: var(--card); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--text2); line-height: 1.8; }
+  .detail-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .answer-section { background: var(--teal-light); border: 0.5px solid var(--teal-mid); border-radius: 12px; padding: 14px 16px; }
+  .answer-label { font-size: 11px; color: var(--teal); letter-spacing: 0.8px; margin-bottom: 8px; text-transform: uppercase; }
+  .answer-input { background: var(--card); border: 0.5px solid var(--teal-mid); border-radius: 8px; padding: 10px 12px; color: var(--text1); font-size: 13px; font-family: 'Inter', sans-serif; width: 100%; outline: none; resize: none; min-height: 70px; line-height: 1.6; }
+  .answer-btn { background: var(--teal-light); border: 0.5px solid var(--teal-mid); border-radius: 10px; padding: 10px; text-align: center; color: var(--teal); font-size: 13px; cursor: pointer; width: 100%; font-family: 'Inter', sans-serif; transition: background 0.15s; margin-top: 8px; }
+  .answer-btn:active { background: var(--teal-mid); }
+  .delete-btn { background: var(--red-light); border: 0.5px solid #f7c1c1; border-radius: 10px; padding: 10px; text-align: center; color: var(--red); font-size: 13px; cursor: pointer; width: 100%; font-family: 'Inter', sans-serif; }
+
+  /* ANSWERED */
+  .ans-card { background: var(--teal-light); border: 0.5px solid var(--teal-mid); border-radius: 14px; padding: 14px 16px; }
+  .ans-title { font-size: 14px; font-weight: 500; color: var(--text1); margin-bottom: 4px; }
+  .ans-dates { font-size: 10px; color: var(--teal); margin-bottom: 8px; }
+  .ans-content { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .ans-badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 10px; background: var(--teal-mid); color: #085041; margin-top: 8px; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+  .stats-card { border-radius: 12px; padding: 14px; text-align: center; }
+  .stats-num { font-size: 26px; font-weight: 500; }
+  .stats-label { font-size: 10px; margin-top: 3px; }
+
+  /* SETTINGS */
+  .profile-box { display: flex; align-items: center; gap: 14px; background: var(--card); border: 0.5px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--blue-light); display: flex; align-items: center; justify-content: center; color: var(--blue3); font-size: 14px; font-weight: 500; border: 1.5px solid var(--blue2); flex-shrink: 0; }
+  .profile-name { font-size: 15px; font-weight: 500; color: var(--text1); }
+  .profile-church { font-size: 11px; color: var(--text4); margin-top: 2px; }
+  .pin-input-row { display: flex; justify-content: center; gap: 14px; margin: 10px 0; }
+  .pin-input-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; transition: all 0.15s; }
+  .pin-input-dot.filled { background: var(--blue); border-color: var(--blue); }
+
+  /* TAGS */
+  .tag-family { background: var(--purple-light); color: var(--purple); }
+  .tag-church { background: var(--blue-light); color: var(--blue3); }
+  .tag-health { background: var(--teal-light); color: var(--teal); }
+  .tag-mission { background: var(--amber-light); color: var(--amber); }
+  .tag-work { background: #faece7; color: #993c1d; }
+  .tag-other { background: var(--bg2); color: var(--text3); }
+  .dot-urgent { background: var(--red); }
+  .dot-normal { background: var(--blue2); }
+  .dot-long { background: var(--amber); }
+  .dot-answered { background: var(--teal); }
+
+  /* MODAL */
+  .modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: flex-end; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal-box { background: var(--card); border-radius: 20px 20px 0 0; padding: 20px 20px 36px; width: 100%; max-width: 480px; transform: translateY(100%); transition: transform 0.3s ease; border-top: 0.5px solid var(--border); }
+  .modal-overlay.show .modal-box { transform: translateY(0); }
+  .modal-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 16px; }
+  .modal-title { font-size: 16px; font-weight: 500; color: var(--text1); margin-bottom: 8px; text-align: center; }
+  .modal-msg { font-size: 13px; color: var(--text3); text-align: center; line-height: 1.6; }
+  .modal-btn { background: var(--blue); border-radius: 12px; padding: 13px; text-align: center; color: white; font-size: 14px; cursor: pointer; margin-top: 16px; font-family: 'Inter', sans-serif; border: none; width: 100%; }
+  .modal-btn.danger { background: var(--red-light); color: var(--red); border: 0.5px solid #f7c1c1; }
+
+  /* TOAST */
+  .toast { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--blue3); border-radius: 20px; padding: 10px 20px; font-size: 13px; color: #fff; opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; z-index: 200; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .section-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .section-hdr-title { font-size: 11px; color: var(--text4); letter-spacing: 0.8px; text-transform: uppercase; }
+  *::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LOCK SCREEN -->
+  <div id="screen-lock" class="screen active">
+    <div class="lock-top">
+      <div class="cross-wrap">
+        <svg width="60" height="80" viewBox="0 0 60 80" fill="none">
+          <rect x="22" y="0" width="16" height="80" rx="4" fill="#185fa5"/>
+          <rect x="0" y="20" width="60" height="16" rx="4" fill="#185fa5"/>
+          <rect x="23" y="1" width="14" height="78" rx="3" fill="#85b7eb" opacity="0.4"/>
+          <rect x="1" y="21" width="58" height="14" rx="3" fill="#85b7eb" opacity="0.4"/>
+        </svg>
+      </div>
+      <div class="app-name">Prayer Journal</div>
+      <div class="app-sub">My Personal Prayer Notebook</div>
+      <div class="verse-box">
+        <div class="verse-text" id="lock-verse">"Pray without ceasing."</div>
+        <div class="verse-ref" id="lock-verse-ref">— 1 Thessalonians 5:17</div>
+      </div>
+    </div>
+    <div class="lock-bottom">
+      <div class="pin-label">Enter your PIN</div>
+      <div class="pin-dots">
+        <div class="pin-dot" id="pd0"></div>
+        <div class="pin-dot" id="pd1"></div>
+        <div class="pin-dot" id="pd2"></div>
+        <div class="pin-dot" id="pd3"></div>
+      </div>
+      <div class="numpad" id="numpad">
+        <div class="num-btn" data-n="1"><span class="num-main">1</span></div>
+        <div class="num-btn" data-n="2"><span class="num-main">2</span><span class="num-sub">ABC</span></div>
+        <div class="num-btn" data-n="3"><span class="num-main">3</span><span class="num-sub">DEF</span></div>
+        <div class="num-btn" data-n="4"><span class="num-main">4</span><span class="num-sub">GHI</span></div>
+        <div class="num-btn" data-n="5"><span class="num-main">5</span><span class="num-sub">JKL</span></div>
+        <div class="num-btn" data-n="6"><span class="num-main">6</span><span class="num-sub">MNO</span></div>
+        <div class="num-btn" data-n="7"><span class="num-main">7</span><span class="num-sub">PQRS</span></div>
+        <div class="num-btn" data-n="8"><span class="num-main">8</span><span class="num-sub">TUV</span></div>
+        <div class="num-btn" data-n="9"><span class="num-main">9</span><span class="num-sub">WXYZ</span></div>
+        <div class="num-btn empty"></div>
+        <div class="num-btn" data-n="0"><span class="num-main">0</span></div>
+        <div class="num-btn del" id="del-btn">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--text3);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>
+          </svg>
+        </div>
+      </div>
+      <div class="lock-error-msg" id="lock-error"></div>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen">
+    <div class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="topbar-sub" id="home-greeting">Begin your day with prayer</div>
+          <div class="topbar-title">Prayer Journal</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div class="icon-btn" id="btn-lock">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-body">
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total Prayers</div></div>
+        <div class="stat-card"><div class="stat-num teal" id="stat-answered">0</div><div class="stat-label">Answered</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-ongoing">0</div><div class="stat-label">Ongoing</div></div>
+      </div>
+      <div class="cat-row" id="cat-row">
+        <div class="cat-chip active" data-cat="All">All</div>
+        <div class="cat-chip" data-cat="Family">Family</div>
+        <div class="cat-chip" data-cat="Church">Church</div>
+        <div class="cat-chip" data-cat="Health">Health</div>
+        <div class="cat-chip" data-cat="Mission">Mission</div>
+        <div class="cat-chip" data-cat="Work">Work</div>
+        <div class="cat-chip" data-cat="Other">Other</div>
+      </div>
+      <div class="section-hdr">
+        <span class="section-hdr-title">Prayer Requests</span>
+        <span style="font-size:10px;color:var(--text5);">Newest first</span>
+      </div>
+      <div id="prayer-list"></div>
+      <div class="today-verse" id="home-verse"></div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item active" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-label">Home</span></div>
+      <div class="nav-item" data-tab="answered"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span class="nav-label">Answered</span></div>
+      <div class="fab-wrap" id="fab"><div class="fab"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="nav-label" style="color:var(--blue);">New</span></div>
+      <div class="nav-item" data-tab="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-label">Stats</span></div>
+      <div class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT SCREEN -->
+  <div id="screen-add" class="screen">
+    <div class="form-topbar">
+      <div class="back-btn" id="add-back"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Cancel</div>
+      <div class="form-title" id="add-screen-title">New Prayer Request</div>
+    </div>
+    <div class="scroll-body" style="gap:14px;">
+      <div class="field-group"><div class="field-label">Title *</div><input class="field-input" id="f-title" placeholder="Enter a title for your prayer" maxlength="50"></div>
+      <div class="field-group"><div class="field-label">Prayer Details</div><textarea class="field-input tall" id="f-content" placeholder="Write your prayer here..." rows="4"></textarea></div>
+      <div class="field-group">
+        <div class="field-label">Category</div>
+        <div class="tag-row" id="f-cat-row">
+          <div class="tag-sel active" data-c="Family">Family</div>
+          <div class="tag-sel" data-c="Church">Church</div>
+          <div class="tag-sel" data-c="Health">Health</div>
+          <div class="tag-sel" data-c="Mission">Mission</div>
+          <div class="tag-sel" data-c="Work">Work</div>
+          <div class="tag-sel" data-c="Other">Other</div>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Priority</div>
+        <div class="urg-row">
+          <div class="urg-btn u-urgent" data-u="urgent">Urgent</div>
+          <div class="urg-btn u-normal active" data-u="normal">Regular</div>
+          <div class="urg-btn u-long" data-u="long">Long-term</div>
+        </div>
+      </div>
+      <button class="save-btn" id="save-btn">Save Prayer Request</button>
+    </div>
+  </div>
+
+  <!-- DETAIL SCREEN -->
+  <div id="screen-detail" class="screen">
+    <div class="form-topbar">
+      <div class="back-btn" id="detail-back"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Back</div>
+      <div class="form-title">Prayer Request</div>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+  </div>
+
+  <!-- ANSWERED SCREEN -->
+  <div id="screen-answered" class="screen">
+    <div class="topbar">
+      <div class="topbar-row">
+        <div><div class="topbar-sub">Remember God's faithfulness</div><div class="topbar-title">Answered Prayers</div></div>
+        <div style="color:var(--teal);font-size:12px;font-weight:500;" id="ans-count-label">0 answered</div>
+      </div>
+    </div>
+    <div class="scroll-body" id="answered-list"></div>
+    <div class="bottom-nav">
+      <div class="nav-item" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-label">Home</span></div>
+      <div class="nav-item active" data-tab="answered"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span class="nav-label">Answered</span></div>
+      <div class="fab-wrap" id="fab2"><div class="fab"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="nav-label" style="color:var(--blue);">New</span></div>
+      <div class="nav-item" data-tab="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-label">Stats</span></div>
+      <div class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></div>
+    </div>
+  </div>
+
+  <!-- STATS SCREEN -->
+  <div id="screen-stats" class="screen">
+    <div class="topbar"><div class="topbar-sub">Your prayer journey</div><div class="topbar-title">Faith & Growth</div></div>
+    <div class="scroll-body" id="stats-body" style="gap:14px;"></div>
+    <div class="bottom-nav">
+      <div class="nav-item" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-label">Home</span></div>
+      <div class="nav-item" data-tab="answered"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span class="nav-label">Answered</span></div>
+      <div class="fab-wrap" id="fab3"><div class="fab"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="nav-label" style="color:var(--blue);">New</span></div>
+      <div class="nav-item active" data-tab="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-label">Stats</span></div>
+      <div class="nav-item" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div id="screen-settings" class="screen">
+    <div class="topbar"><div class="topbar-title">Settings</div></div>
+    <div class="scroll-body" style="gap:14px;">
+      <div class="profile-box">
+        <div class="avatar" id="settings-avatar">Me</div>
+        <div><div class="profile-name" id="settings-name">My Profile</div><div class="profile-church" id="settings-church">Set your church name</div></div>
+      </div>
+      <div class="field-group"><div class="field-label">Your Name</div><input class="field-input" id="s-name" placeholder="Enter your name"></div>
+      <div class="field-group"><div class="field-label">Church</div><input class="field-input" id="s-church" placeholder="Enter your church name"></div>
+      <button class="save-btn" id="s-save-profile" style="background:var(--blue-light);color:var(--blue3);border:0.5px solid var(--blue2);">Save Profile</button>
+      <div style="height:1px;background:var(--border);"></div>
+      <div class="field-label">Change PIN</div>
+      <div style="font-size:11px;color:var(--text4);margin-top:-8px;">Enter a new 4-digit PIN</div>
+      <div class="pin-input-row" id="new-pin-dots">
+        <div class="pin-input-dot" id="npd0"></div>
+        <div class="pin-input-dot" id="npd1"></div>
+        <div class="pin-input-dot" id="npd2"></div>
+        <div class="pin-input-dot" id="npd3"></div>
+      </div>
+      <div class="numpad" id="pin-change-pad">
+        <div class="num-btn" data-pn="1"><span class="num-main">1</span></div>
+        <div class="num-btn" data-pn="2"><span class="num-main">2</span><span class="num-sub">ABC</span></div>
+        <div class="num-btn" data-pn="3"><span class="num-main">3</span><span class="num-sub">DEF</span></div>
+        <div class="num-btn" data-pn="4"><span class="num-main">4</span><span class="num-sub">GHI</span></div>
+        <div class="num-btn" data-pn="5"><span class="num-main">5</span><span class="num-sub">JKL</span></div>
+        <div class="num-btn" data-pn="6"><span class="num-main">6</span><span class="num-sub">MNO</span></div>
+        <div class="num-btn" data-pn="7"><span class="num-main">7</span><span class="num-sub">PQRS</span></div>
+        <div class="num-btn" data-pn="8"><span class="num-main">8</span><span class="num-sub">TUV</span></div>
+        <div class="num-btn" data-pn="9"><span class="num-main">9</span><span class="num-sub">WXYZ</span></div>
+        <div class="num-btn empty"></div>
+        <div class="num-btn" data-pn="0"><span class="num-main">0</span></div>
+        <div class="num-btn del" id="pin-change-del">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--text3);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>
+          </svg>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--teal);text-align:center;" id="pin-change-status"></div>
+      <div style="height:20px;"></div>
+    </div>
+    <div class="bottom-nav">
+      <div class="nav-item" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="nav-label">Home</span></div>
+      <div class="nav-item" data-tab="answered"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span class="nav-label">Answered</span></div>
+      <div class="fab-wrap" id="fab4"><div class="fab"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="nav-label" style="color:var(--blue);">New</span></div>
+      <div class="nav-item" data-tab="stats"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span class="nav-label">Stats</span></div>
+      <div class="nav-item active" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="nav-label">Settings</span></div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-msg" id="modal-msg"></div>
+      <button class="modal-btn" id="modal-ok">Confirm</button>
+      <button class="modal-btn danger" id="modal-cancel" style="display:none;">Cancel</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const VERSES=[
+  {text:'Pray without ceasing.',ref:'1 Thessalonians 5:17'},
+  {text:'And whatever you ask in my name, this I will do.',ref:'John 14:13'},
+  {text:'In my distress I called to the Lord, and he answered me.',ref:'Psalm 120:1'},
+  {text:'Continue steadfastly in prayer, being watchful in it with thanksgiving.',ref:'Colossians 4:2'},
+  {text:'The Lord is my shepherd; I shall not want.',ref:'Psalm 23:1'},
+  {text:'Call to me and I will answer you.',ref:'Jeremiah 33:3'},
+  {text:'Ask, and it will be given to you.',ref:'Matthew 7:7'},
+];
+const CAT_CLASS={Family:'tag-family',Church:'tag-church',Health:'tag-health',Mission:'tag-mission',Work:'tag-work',Other:'tag-other'};
+const DOT_CLASS={urgent:'dot-urgent',normal:'dot-normal',long:'dot-long'};
+let state={pin:'1234',prayers:[],profile:{name:'',church:''}};
+function save(){try{localStorage.setItem('prayer_journal_en',JSON.stringify(state));}catch(e){}}
+function load(){try{const d=localStorage.getItem('prayer_journal_en');if(d)state=Object.assign(state,JSON.parse(d));}catch(e){}}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(id==='home')renderHome();
+  if(id==='answered')renderAnswered();
+  if(id==='stats')renderStats();
+  if(id==='settings')renderSettings();
+}
+let pinInput='';
+const todayVerse=VERSES[new Date().getDay()%VERSES.length];
+document.getElementById('lock-verse').textContent='"'+todayVerse.text+'"';
+document.getElementById('lock-verse-ref').textContent='— '+todayVerse.ref;
+function updateDots(input,prefix){for(let i=0;i<4;i++){const d=document.getElementById(prefix+i);d.classList.toggle('filled',i<input.length);d.classList.remove('error');}}
+function lockError(){for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.add('error');document.getElementById('lock-error').textContent='Incorrect PIN. Please try again.';setTimeout(()=>{for(let i=0;i<4;i++){const d=document.getElementById('pd'+i);d.classList.remove('error','filled');}document.getElementById('lock-error').textContent='';pinInput='';},800);}
+document.getElementById('numpad').addEventListener('click',e=>{const btn=e.target.closest('.num-btn');if(!btn||btn.classList.contains('empty')||btn.classList.contains('del'))return;if(pinInput.length>=4)return;pinInput+=btn.dataset.n;updateDots(pinInput,'pd');if(pinInput.length===4){setTimeout(()=>{if(pinInput===state.pin){pinInput='';showScreen('home');}else lockError();},150);}});
+document.getElementById('del-btn').addEventListener('click',()=>{pinInput=pinInput.slice(0,-1);updateDots(pinInput,'pd');document.getElementById('lock-error').textContent='';});
+document.getElementById('btn-lock').addEventListener('click',()=>showScreen('lock'));
+document.querySelectorAll('[data-tab]').forEach(el=>{el.addEventListener('click',()=>showScreen(el.dataset.tab));});
+['fab','fab2','fab3','fab4'].forEach(id=>{document.getElementById(id).addEventListener('click',()=>openAdd());});
+let filterCat='All';
+function renderHome(){
+  const all=state.prayers;
+  const answered=all.filter(p=>p.answered);
+  document.getElementById('stat-total').textContent=all.length;
+  document.getElementById('stat-answered').textContent=answered.length;
+  document.getElementById('stat-ongoing').textContent=all.length-answered.length;
+  const h=new Date().getHours();
+  document.getElementById('home-greeting').textContent=h<12?'Good morning — begin with prayer':h<18?'Keep lifting your prayers today':'Close your day with prayer';
+  document.getElementById('home-verse').innerHTML=`<div class="tv-text">"${todayVerse.text}"</div><div class="tv-ref">${todayVerse.ref} — Verse of the day</div>`;
+  document.querySelectorAll('.cat-chip').forEach(c=>c.classList.toggle('active',c.dataset.cat===filterCat));
+  let filtered=filterCat==='All'?all:all.filter(p=>p.cat===filterCat);
+  filtered=[...filtered].sort((a,b)=>b.createdAt-a.createdAt);
+  const list=document.getElementById('prayer-list');
+  if(filtered.length===0){list.innerHTML=`<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text4)" stroke-width="1.5" stroke-linecap="round" style="opacity:0.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div class="empty-text">No prayer requests yet.<br>Tap + to add your first prayer.</div></div>`;return;}
+  list.innerHTML=filtered.map(p=>{const days=Math.floor((Date.now()-p.createdAt)/86400000)+1;const dotClass=p.answered?'dot-answered':DOT_CLASS[p.urgency]||'dot-normal';const tagClass=CAT_CLASS[p.cat]||'tag-other';return`<div class="prayer-card ${p.answered?'answered':''}" data-id="${p.id}" style="margin-bottom:8px;"><div class="p-dot ${dotClass}"></div><div class="p-body"><div class="p-title">${esc(p.title)}</div><div class="p-meta"><span class="p-date">${fmtDate(p.createdAt)}</span><span class="p-tag ${tagClass}">${p.cat}</span>${p.urgency==='urgent'?'<span class="p-tag" style="background:var(--red-light);color:var(--red);">Urgent</span>':''}</div>${p.content?`<div class="p-snippet">${esc(p.content)}</div>`:''}</div><div class="p-right"><span class="p-days">${p.answered?'Answered':'Day '+days}</span><div class="p-check ${p.answered?'done':''}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div></div></div>`;}).join('');
+  list.querySelectorAll('.prayer-card').forEach(c=>{c.addEventListener('click',()=>openDetail(c.dataset.id));});
+}
+document.getElementById('cat-row').addEventListener('click',e=>{const chip=e.target.closest('.cat-chip');if(!chip)return;filterCat=chip.dataset.cat;renderHome();});
+let selCat='Family',selUrg='normal';
+function openAdd(id){
+  state.editingId=id||null;selCat='Family';selUrg='normal';
+  document.getElementById('f-title').value='';document.getElementById('f-content').value='';
+  document.getElementById('add-screen-title').textContent=id?'Edit Prayer Request':'New Prayer Request';
+  if(id){const p=state.prayers.find(x=>x.id===id);if(p){document.getElementById('f-title').value=p.title;document.getElementById('f-content').value=p.content||'';selCat=p.cat;selUrg=p.urgency;}}
+  document.querySelectorAll('#f-cat-row .tag-sel').forEach(t=>t.classList.toggle('active',t.dataset.c===selCat));
+  document.querySelectorAll('.urg-btn').forEach(b=>b.classList.toggle('active',b.dataset.u===selUrg));
+  showScreen('add');
+}
+document.getElementById('f-cat-row').addEventListener('click',e=>{const t=e.target.closest('.tag-sel');if(!t)return;selCat=t.dataset.c;document.querySelectorAll('#f-cat-row .tag-sel').forEach(x=>x.classList.toggle('active',x.dataset.c===selCat));});
+document.querySelectorAll('.urg-btn').forEach(b=>{b.addEventListener('click',()=>{selUrg=b.dataset.u;document.querySelectorAll('.urg-btn').forEach(x=>x.classList.toggle('active',x.dataset.u===selUrg));});});
+document.getElementById('save-btn').addEventListener('click',()=>{const title=document.getElementById('f-title').value.trim();if(!title){showToast('Please enter a title.');return;}if(state.editingId){const p=state.prayers.find(x=>x.id===state.editingId);if(p){p.title=title;p.content=document.getElementById('f-content').value.trim();p.cat=selCat;p.urgency=selUrg;}}else{state.prayers.push({id:Date.now().toString(),title,content:document.getElementById('f-content').value.trim(),cat:selCat,urgency:selUrg,createdAt:Date.now(),answered:false,answeredAt:null,answerNote:''});}save();showToast(state.editingId?'Prayer updated.':'Prayer request saved!');showScreen('home');});
+document.getElementById('add-back').addEventListener('click',()=>showScreen('home'));
+function openDetail(id){
+  const p=state.prayers.find(x=>x.id===id);if(!p)return;
+  const days=Math.floor((Date.now()-p.createdAt)/86400000)+1;const tagClass=CAT_CLASS[p.cat]||'tag-other';
+  document.getElementById('detail-body').innerHTML=`<div class="detail-title">${esc(p.title)}</div><div class="detail-meta"><span class="p-tag ${tagClass}">${p.cat}</span><span class="p-tag" style="background:var(--bg2);color:var(--text3);">${urgLabel(p.urgency)}</span><span style="font-size:10px;color:var(--text4);">Added ${fmtDate(p.createdAt)}</span><span style="font-size:10px;color:var(--text3);">${p.answered?'Answered':'Day '+days+' of prayer'}</span></div>${p.content?`<div class="detail-content">${esc(p.content).replace(/\n/g,'<br>')}</div>`:''}<div class="answer-section"><div class="answer-label">${p.answered?'Answer Record':'Record God\'s Answer'}</div><textarea class="answer-input" id="ans-note" placeholder="How did God answer this prayer? Write your testimony here..." rows="3">${esc(p.answerNote||'')}</textarea>${!p.answered?`<button class="answer-btn" id="mark-answered">This prayer has been answered — Thank you, Lord!</button>`:'<div style="color:var(--teal);font-size:12px;margin-top:8px;">Answered on '+fmtDate(p.answeredAt)+'</div>'}</div><div style="display:flex;gap:8px;"><button class="answer-btn" id="edit-btn" style="background:var(--blue-light);border-color:var(--blue2);color:var(--blue3);">Edit</button><button class="delete-btn" id="delete-btn">Delete</button></div>`;
+  if(!p.answered){document.getElementById('mark-answered').addEventListener('click',()=>{const note=document.getElementById('ans-note').value.trim();p.answered=true;p.answeredAt=Date.now();p.answerNote=note;save();showToast('Answer recorded. Praise the Lord!');openDetail(id);});}
+  document.getElementById('ans-note').addEventListener('input',e=>{p.answerNote=e.target.value;save();});
+  document.getElementById('edit-btn').addEventListener('click',()=>openAdd(id));
+  document.getElementById('delete-btn').addEventListener('click',()=>{showModal('Delete Prayer','Are you sure you want to delete this prayer request?',true,()=>{state.prayers=state.prayers.filter(x=>x.id!==id);save();showToast('Deleted.');showScreen('home');});});
+  showScreen('detail');
+}
+document.getElementById('detail-back').addEventListener('click',()=>showScreen('home'));
+function renderAnswered(){
+  const answered=state.prayers.filter(p=>p.answered).sort((a,b)=>b.answeredAt-a.answeredAt);
+  document.getElementById('ans-count-label').textContent=answered.length+' answered';
+  const list=document.getElementById('answered-list');
+  if(answered.length===0){list.innerHTML=`<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.5" stroke-linecap="round" style="opacity:0.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><div class="empty-text">No answered prayers yet.<br>Keep praying — God is faithful.</div></div>`;return;}
+  list.innerHTML=`<div class="today-verse" style="margin-bottom:4px;"><div class="tv-text">"Whatever you ask in my name, this I will do."</div><div class="tv-ref">John 14:13</div></div>`+answered.map(p=>{const d=p.answeredAt?Math.floor((p.answeredAt-p.createdAt)/86400000)+1:0;return`<div class="ans-card" style="margin-bottom:8px;"><div class="ans-title">${esc(p.title)}</div><div class="ans-dates">Prayer started: ${fmtDate(p.createdAt)} — Answered: ${fmtDate(p.answeredAt)}</div>${p.answerNote?`<div class="ans-content">${esc(p.answerNote).replace(/\n/g,'<br>')}</div>`:''}<div class="ans-badge">Answered after ${d} day${d!==1?'s':''}</div></div>`;}).join('');
+}
+function renderStats(){
+  const all=state.prayers;const answered=all.filter(p=>p.answered);
+  const thisMonth=all.filter(p=>{const d=new Date(p.createdAt);const n=new Date();return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();});
+  const catCount={};all.forEach(p=>{catCount[p.cat]=(catCount[p.cat]||0)+1;});
+  const total=all.length||1;
+  const catColors={Family:'#534ab7',Church:'#185fa5',Health:'#1d9e75',Mission:'#ba7517',Work:'#993c1d',Other:'#5f5e5a'};
+  document.getElementById('stats-body').innerHTML=`
+    <div class="stats-grid">
+      <div class="stats-card" style="background:var(--blue-light);border:0.5px solid var(--blue-light2);"><div class="stats-num" style="color:var(--blue3);">${all.length}</div><div class="stats-label" style="color:var(--blue2);">Total prayers</div></div>
+      <div class="stats-card" style="background:var(--teal-light);border:0.5px solid var(--teal-mid);"><div class="stats-num" style="color:var(--teal);">${answered.length}</div><div class="stats-label" style="color:var(--teal);">Prayers answered</div></div>
+      <div class="stats-card" style="background:var(--amber-light);border:0.5px solid #fac775;"><div class="stats-num" style="color:var(--amber);">${thisMonth.length}</div><div class="stats-label" style="color:var(--amber);">This month</div></div>
+      <div class="stats-card" style="background:var(--purple-light);border:0.5px solid #afa9ec;"><div class="stats-num" style="color:var(--purple);">${calcStreak()}</div><div class="stats-label" style="color:var(--purple);">Day streak</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--text4);letter-spacing:0.8px;text-transform:uppercase;">Prayers by category</div>
+    ${Object.keys(catCount).length===0?'<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Add prayer requests to see your stats.</div>':Object.entries(catCount).sort((a,b)=>b[1]-a[1]).map(([cat,cnt])=>{const pct=Math.round(cnt/total*100);return`<div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text2);font-size:12px;">${cat}</span><span style="color:var(--text3);font-size:12px;">${cnt} (${pct}%)</span></div><div style="height:8px;background:var(--bg2);border-radius:4px;"><div style="width:${pct}%;height:100%;background:${catColors[cat]||'#888'};border-radius:4px;"></div></div></div>`;}).join('')}
+    <div style="background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="color:var(--text2);font-size:13px;">Answer rate</span><span style="color:var(--teal);font-size:18px;font-weight:500;">${all.length?Math.round(answered.length/all.length*100):0}%</span></div>
+      <div style="height:10px;background:var(--bg2);border-radius:5px;"><div style="width:${all.length?Math.round(answered.length/all.length*100):0}%;height:100%;background:var(--teal);border-radius:5px;"></div></div>
+      <div style="font-size:10px;color:var(--text4);margin-top:8px;text-align:center;">"Ask, and it will be given to you." — Matthew 7:7</div>
+    </div>`;
+}
+function calcStreak(){if(state.prayers.length===0)return 0;const dates=state.prayers.map(p=>new Date(p.createdAt).toDateString());const unique=[...new Set(dates)].sort((a,b)=>new Date(b)-new Date(a));let streak=1;for(let i=1;i<unique.length;i++){const diff=(new Date(unique[i-1])-new Date(unique[i]))/86400000;if(Math.round(diff)===1)streak++;else break;}return streak;}
+function renderSettings(){
+  document.getElementById('s-name').value=state.profile.name||'';
+  document.getElementById('s-church').value=state.profile.church||'';
+  document.getElementById('settings-name').textContent=state.profile.name||'My Profile';
+  document.getElementById('settings-church').textContent=state.profile.church||'Set your church name';
+  document.getElementById('settings-avatar').textContent=(state.profile.name||'Me').slice(0,2).toUpperCase();
+}
+document.getElementById('s-save-profile').addEventListener('click',()=>{state.profile.name=document.getElementById('s-name').value.trim()||'';state.profile.church=document.getElementById('s-church').value.trim();save();renderSettings();showToast('Profile saved!');});
+let newPin='';
+function updateNewPinDots(){for(let i=0;i<4;i++)document.getElementById('npd'+i).classList.toggle('filled',i<newPin.length);}
+document.getElementById('pin-change-pad').addEventListener('click',e=>{const btn=e.target.closest('.num-btn');if(!btn||btn.classList.contains('empty')||btn.classList.contains('del'))return;if(newPin.length>=4)return;newPin+=btn.dataset.pn;updateNewPinDots();if(newPin.length===4){state.pin=newPin;save();document.getElementById('pin-change-status').textContent='✓ PIN updated successfully';showToast('PIN changed!');setTimeout(()=>{newPin='';updateNewPinDots();document.getElementById('pin-change-status').textContent='';},1500);}});
+document.getElementById('pin-change-del').addEventListener('click',()=>{newPin=newPin.slice(0,-1);updateNewPinDots();});
+let modalCallback=null;
+function showModal(title,msg,hasCancel,cb){document.getElementById('modal-title').textContent=title;document.getElementById('modal-msg').textContent=msg;document.getElementById('modal-cancel').style.display=hasCancel?'block':'none';modalCallback=cb||null;document.getElementById('modal').classList.add('show');}
+document.getElementById('modal-ok').addEventListener('click',()=>{document.getElementById('modal').classList.remove('show');if(modalCallback)modalCallback();modalCallback=null;});
+document.getElementById('modal-cancel').addEventListener('click',()=>{document.getElementById('modal').classList.remove('show');modalCallback=null;});
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))document.getElementById('modal').classList.remove('show');});
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2000);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtDate(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function urgLabel(u){return{urgent:'Urgent',normal:'Regular',long:'Long-term'}[u]||'Regular';}
+load();
+</script>
+</body>
+</html>
